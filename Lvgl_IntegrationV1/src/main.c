@@ -14,14 +14,14 @@
 #include <zephyr/kernel.h>
 #include <lvgl_input_device.h>
 #include <lvgl_zephyr.h>
+#include <ui_ponte.h>
 
 #define LOG_LEVEL CONFIG_LOG_DEFAULT_LEVEL
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(app);
 
 static uint32_t count;
-static lv_subject_t subj_vel;
-static lv_subject_t subj_FC;
+
 volatile uint32_t vel_fake = 0;
 volatile uint32_t FC_fake = 120;
 
@@ -107,8 +107,7 @@ int main(void)
 	gpio_pin_set_dt(&bl, 1);
 
 	lvgl_lock();
-	lv_subject_init_int(&subj_vel, 0);
-	lv_subject_init_int(&subj_FC, 120);
+	ui_ponte_subjects_init();
 	
 	lv_obj_t* label_vel; 
 	label_vel = lv_label_create(lv_screen_active());
@@ -177,7 +176,8 @@ int main(void)
 		return 0;
 	}
 
-	k_timer_start(&fake_timer, K_SECONDS(1), K_SECONDS(1));
+	ui_ponte_iniciar();
+	//k_timer_start(&fake_timer, K_SECONDS(1), K_SECONDS(1));
 	return 0;
 
 
