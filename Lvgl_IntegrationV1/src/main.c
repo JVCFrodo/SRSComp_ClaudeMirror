@@ -22,44 +22,8 @@
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(app);
 
-static uint32_t count;
-
-volatile uint32_t vel_fake = 0;
-volatile uint32_t FC_fake = 120;
 
 
-#ifdef CONFIG_RESET_COUNTER_SW0
-static struct gpio_dt_spec button_gpio = GPIO_DT_SPEC_GET_OR(
-		DT_ALIAS(sw0), gpios, {0});
-static struct gpio_callback button_callback;
-
-static void button_isr_callback(const struct device *port,
-				struct gpio_callback *cb,
-				uint32_t pins)
-{
-	ARG_UNUSED(port);
-	ARG_UNUSED(cb);
-	ARG_UNUSED(pins);
-
-	count = 0;
-}
-#endif /* CONFIG_RESET_COUNTER_SW0 */
-
-
-static void lv_btn_click_callback(lv_event_t *e)
-{
-	ARG_UNUSED(e);
-
-	count = 0;
-}
-
-
-static void ui_work_handler(){
-
-	lv_subject_set_int(&subj_vel, vel_fake);
-	lv_subject_set_int(&subj_FC, FC_fake);
-
-}
 
 
 static const struct gpio_dt_spec bl = GPIO_DT_SPEC_GET(DT_NODELABEL(bl), gpios);
@@ -101,15 +65,25 @@ int main(void)
 
 		return 0;
 	}
-	else LOG_INF("GPIO Init OK");
-	gpio_pin_configure_dt(&bl, GPIO_OUTPUT | GPIO_OUTPUT_INIT_LOW);
-	gpio_pin_set_dt(&bl, 1);
+	
+
+	if(gpio_pin_configure_dt(&bl, GPIO_OUTPUT | GPIO_OUTPUT_ACTIVE)) //Success returns 0, so no inversion (!) needed.
+	{
+		LOG_ERR("Falied to configure Display Backligth GPIO pin");
+		return 0;
+	}
+	
 
 //############### UI Initialization ####################
 
 	lvgl_lock();
 	ui_ponte_subjects_init();
-	
+
+	hello_world_label = lv_label_create(lv_screen_active());
+	lv_label_set_text(hello_world_label, "Hello world!");
+	lv_obj_align(hello_world_label, LV_ALIGN_TOP_MID, 0, 0);
+
+
 	lv_obj_t* label_vel; 
 	label_vel = lv_label_create(lv_screen_active());
 	lv_label_bind_text(label_vel, &subj_vel, "Vel %d km/h");
@@ -155,22 +129,7 @@ int main(void)
 	}
 #endif /* CONFIG_RESET_COUNTER_SW0 */
 
-	if (IS_ENABLED(CONFIG_LV_Z_POINTER_INPUT) || IS_ENABLED(CONFIG_LV_Z_BUTTON_INPUT)) {
-		lv_obj_t *hello_world_button;
 
-		hello_world_button = lv_button_create(lv_screen_active());
-		lv_obj_align(hello_world_button, LV_ALIGN_OUT_TOP_MID, 0, -15);
-		lv_obj_add_event_cb(hello_world_button, lv_btn_click_callback, LV_EVENT_CLICKED,
-				    NULL);
-		hello_world_label = lv_label_create(hello_world_button);
-	} else {
-		hello_world_label = lv_label_create(lv_screen_active());
-	}
-
-	lv_label_set_text(hello_world_label, "Hello world!");
-	lv_obj_align(hello_world_label, LV_ALIGN_TOP_MID, 0, 0);
-
-	lv_timer_handler();
 	ret = display_blanking_off(display_dev);
 	if (ret < 0 && ret != -ENOSYS) {
 		LOG_ERR("Failed to turn blanking off (error %d)", ret);

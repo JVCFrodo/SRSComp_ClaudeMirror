@@ -3,7 +3,7 @@
 #include <zephyr/logging/log.h>
 #include <lvgl.h>
 #include <lvgl_zephyr.h>
-#include <dados.h>
+#include "dados.h"
 #include "ui_ponte.h"
 
 
@@ -32,9 +32,6 @@ static void ui_cb(const struct zbus_channel *chan, const void *msg){
 
     lv_subject_set_int(&subj_vel, m->vel_kmh);
     lv_subject_set_int(&subj_FC, m->fc_bpm);
-
-    LOG_INF("ui_cb em %s", k_thread_name_get(k_current_get())); //Tirar quando codigo estiver maduro.
-
 }
 
 ZBUS_ASYNC_LISTENER_DEFINE_WITH_ENABLE(alis_ui, ui_cb, false);
@@ -42,17 +39,29 @@ ZBUS_ASYNC_LISTENER_DEFINE_WITH_ENABLE(alis_ui, ui_cb, false);
 
 int ui_ponte_iniciar(void){
 
+
+    const struct msg_ciclo *m;
+
     int ret = zbus_async_listener_set_work_queue(&alis_ui, lvgl_get_workqueue());
     if(ret<0){
         LOG_ERR("Falha na atribuição do Zbus Listener ao workqueue. Codigo de erro: %d", ret);
         return ret;
     }
 
+    zbus_chan_read(&chan_ciclo, &m, K_MSEC(100));
+    lvgl_lock();
+
+    lv_subject_set_int(&subj_vel, m->vel_kmh);
+    lv_subject_set_int(&subj_FC, m->fc_bpm);
+    lvgl_unlock();
+
     ret = zbus_obs_set_enable(&alis_ui, true);
         if(ret<0){
         LOG_ERR("Falha no enable do Zbus Listener. Codigo de erro: %d", ret);
         return ret;
     }
+
+    return 0;
 
 }
 
