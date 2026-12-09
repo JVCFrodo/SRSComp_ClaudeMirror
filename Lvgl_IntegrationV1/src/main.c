@@ -15,6 +15,8 @@
 #include <lvgl_input_device.h>
 #include <lvgl_zephyr.h>
 #include "ui_ponte.h"
+#include <zephyr/init.h>
+#include <nrfx_clock.h>
 
 #define LOG_LEVEL CONFIG_LOG_DEFAULT_LEVEL
 #include <zephyr/logging/log.h>
@@ -61,6 +63,19 @@ static void ui_work_handler(){
 
 
 static const struct gpio_dt_spec bl = GPIO_DT_SPEC_GET(DT_NODELABEL(bl), gpios);
+
+//####################### Sets CPU Core Speed to 128 MHz and therefore SPI to 32MHz #################
+
+static int config_clk(void){
+	
+	int ret = 1;
+	ret = nrfx_clock_divider_set(NRF_CLOCK_DOMAIN_HFCLK, NRF_CLOCK_HFCLK_DIV_1);
+	return ret;
+}
+
+SYS_INIT(config_clk, PRE_KERNEL_1, 0);
+//####################### END #################
+
 
 int main(void)
 {
