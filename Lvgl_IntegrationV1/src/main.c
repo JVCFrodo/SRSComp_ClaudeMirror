@@ -14,7 +14,7 @@
 #include <zephyr/kernel.h>
 #include <lvgl_input_device.h>
 #include <lvgl_zephyr.h>
-#include <ui_ponte.h>
+#include "ui_ponte.h"
 
 #define LOG_LEVEL CONFIG_LOG_DEFAULT_LEVEL
 #include <zephyr/logging/log.h>
@@ -59,22 +59,6 @@ static void ui_work_handler(){
 
 }
 
-K_WORK_DEFINE(ui_work, ui_work_handler);
-
-
-static void fake_timer_expiry(){
-
-	vel_fake++;
-	
-	if(FC_fake >= 161) FC_fake = 120;
-	else FC_fake++;
-
-	k_work_submit_to_queue(lvgl_get_workqueue(), &ui_work);
-
-}
-
-K_TIMER_DEFINE(fake_timer, fake_timer_expiry, NULL);
-
 
 static const struct gpio_dt_spec bl = GPIO_DT_SPEC_GET(DT_NODELABEL(bl), gpios);
 
@@ -105,6 +89,8 @@ int main(void)
 	else LOG_INF("GPIO Init OK");
 	gpio_pin_configure_dt(&bl, GPIO_OUTPUT | GPIO_OUTPUT_INIT_LOW);
 	gpio_pin_set_dt(&bl, 1);
+
+//############### UI Initialization ####################
 
 	lvgl_lock();
 	ui_ponte_subjects_init();
@@ -176,7 +162,11 @@ int main(void)
 		return 0;
 	}
 
-	ui_ponte_iniciar();
+	ret = ui_ponte_iniciar();
+	if (ret < 0 && ret != -ENOSYS) {
+	LOG_ERR("Failed to initialize ui bridge. Error code: %d", ret);
+	return 0;
+	}
 	//k_timer_start(&fake_timer, K_SECONDS(1), K_SECONDS(1));
 	return 0;
 

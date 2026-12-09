@@ -25,7 +25,7 @@ static void produtor_fake(void *p1, void *p2, void *p3){
         int ret = zbus_chan_pub(&chan_ciclo, &msg, K_MSEC(100));
 
         if(ret != 0) LOG_ERR("Publicacao no canal chan_ciclo falhou com codigo: %d", ret);
-        k_msleep(500);
+        k_msleep(2000);
 
         ret = zbus_chan_read(&chan_ciclo,&msg_leitura,K_MSEC(100));
 
